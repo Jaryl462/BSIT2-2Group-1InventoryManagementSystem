@@ -24,13 +24,13 @@ public class ProductFrame extends JFrame implements ActionListener {
     private JScrollPane scrollPane;
     private JTextField txtPID, txtName, txtQuantity, txtPrice;
     private JComboBox<String> cmbSupplier;
-    private JLabel lbHeader, lbPID, lbName, lbQuantity, lbSupplier, lbPrice, lbHint, lbStatus;
+    private JLabel lbHeader, lbPID, lbName, lbQuantity, lbSupplier, lbPrice, lbStatus;
     private JButton btnAdd, btnUpdate, btnDelete, btnSearch, btnClear, btnRefresh, btnLoad;
 
     public ProductFrame(InventoryManager manager) {
         this.manager = manager;
         setTitle(manager.isAdmin() ? "Products [Admin - Full Control]" : "Products [Staff - View & Search]");
-        setSize(920, 390);
+        setSize(920, 430);
         setLayout(null);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
@@ -44,6 +44,7 @@ public class ProductFrame extends JFrame implements ActionListener {
 
     private void initForm() {
         lbHeader = new JLabel("Product Management");
+        lbHeader.setFont(lbHeader.getFont().deriveFont(java.awt.Font.BOLD, 16f));
         lbHeader.setBounds(10, 5, 300, 30);
         add(lbHeader);
 
@@ -109,12 +110,17 @@ public class ProductFrame extends JFrame implements ActionListener {
         btnRefresh.setBounds(240, 295, 105, 30);
         add(btnRefresh);
 
+        btnLoad = new JButton("LOAD SELECTED ROW");
+        btnLoad.setBounds(10, 335, 335, 30);
+        add(btnLoad);
+
         btnAdd.addActionListener(this);
         btnUpdate.addActionListener(this);
         btnDelete.addActionListener(this);
         btnSearch.addActionListener(this);
         btnClear.addActionListener(this);
         btnRefresh.addActionListener(this);
+        btnLoad.addActionListener(this);
     }
 
     private void initTable() {
@@ -195,6 +201,15 @@ public class ProductFrame extends JFrame implements ActionListener {
         return (index <= 0) ? null : supplierIds.get(index - 1);
     }
 
+    private void loadSelectedRow() {
+        int row = table.getSelectedRow();
+        if (row == -1) {
+            JOptionPane.showMessageDialog(this, "Please select a product from the table first.", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        fillFormFromRow(row);
+    }
+
     private void clearForm() {
         txtPID.setText("");
         txtName.setText("");
@@ -203,8 +218,6 @@ public class ProductFrame extends JFrame implements ActionListener {
         cmbSupplier.setSelectedIndex(0);
         table.clearSelection();
     }
-
-    // ---------- actions ----------
 
     private Product readProductFromForm() throws InventoryException {
         String pid = txtPID.getText().trim();
@@ -335,6 +348,8 @@ public class ProductFrame extends JFrame implements ActionListener {
             showProducts(manager.getProducts());
         } else if (e.getSource() == btnRefresh) {
             refreshAll();
+        } else if (e.getSource() == btnLoad) {
+            loadSelectedRow();
         }
     }
 }

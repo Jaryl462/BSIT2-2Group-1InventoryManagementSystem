@@ -8,10 +8,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import javax.swing.*;
 
-/**
- *
- * @author Rudy Anonuevo
- */
+
 public class DashboardFrame extends JFrame implements ActionListener {
     private final InventoryManager manager;
 

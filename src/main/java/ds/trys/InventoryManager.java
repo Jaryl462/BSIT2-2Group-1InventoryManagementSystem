@@ -95,7 +95,68 @@ public class InventoryManager {
         }
     }
 
+    private static class RestockHeap {
+        private final Product[] heap;
+        private int size;
+
+        RestockHeap(int capacity) {
+            heap = new Product[Math.max(1, capacity)];
+        }
+
+        void insert(Product p) {
+            heap[size] = p;
+            fixUp(size);
+            size++;
+        }
+
+        Product delete() {
+            Product top = heap[0];
+            heap[0] = heap[size - 1];
+            heap[size - 1] = null;
+            size--;
+            fixDown(0);
+            return top;
+        }
+
+        boolean isEmpty() {
+            return size == 0;
+        }
+
+        private boolean comesFirst(Product a, Product b) {
+            if (a.getQuantity() != b.getQuantity()) return a.getQuantity() < b.getQuantity();
+            return a.getId() < b.getId();
+        }
+
+        private void fixUp(int index) {
+            int parent = (index - 1) / 2;
+            while (index > 0 && comesFirst(heap[index], heap[parent])) {
+                swap(index, parent);
+                index = parent;
+                parent = (index - 1) / 2;
+            }
+        }
+
+        private void fixDown(int index) {
+            int left = 2 * index + 1;
+            int right = 2 * index + 2;
+            int smallest = index;
+            if (left < size && comesFirst(heap[left], heap[smallest])) smallest = left;
+            if (right < size && comesFirst(heap[right], heap[smallest])) smallest = right;
+            if (smallest != index) {
+                swap(index, smallest);
+                fixDown(smallest);
+            }
+        }
+
+        private void swap(int i, int j) {
+            Product temp = heap[i];
+            heap[i] = heap[j];
+            heap[j] = temp;
+        }
+    }
+
     private final LinkedList<Product> productList = new LinkedList<>();
+    private final ArrayList<Product> productsById = new ArrayList<>();
     private final ProductBST priceTree = new ProductBST();
     private final HashMap<String, Supplier> supplierMap = new HashMap<>();
     private final ArrayList<Supplier> supplierList = new ArrayList<>();
@@ -133,6 +194,7 @@ public class InventoryManager {
             supplierMap.clear();
             supplierList.clear();
             productList.clear();
+            productsById.clear();
             priceTree.clear();
             for (Supplier s : suppliers) {
                 supplierMap.put(key(s.getId()), s);
@@ -140,6 +202,7 @@ public class InventoryManager {
             }
             for (Product p : products) {
                 productList.add(p);
+                productsById.add(p);
                 priceTree.insert(p);
             }
         } catch (SQLException e) {
@@ -216,8 +279,22 @@ public class InventoryManager {
     }
 
     public Product searchById(int id) {
-        for (Product p : productList) {
-            if (p.getId() == id) return p;
+        return binarySearchById(productsById, id);
+    }
+
+    public static Product binarySearchById(ArrayList<Product> sorted, int id) {
+        int low = 0;
+        int high = sorted.size() - 1;
+        while (low <= high) {
+            int mid = (low + high) / 2;
+            int midId = sorted.get(mid).getId();
+            if (midId == id) {
+                return sorted.get(mid);
+            } else if (midId < id) {
+                low = mid + 1;
+            } else {
+                high = mid - 1;
+            }
         }
         return null;
     }
@@ -332,9 +409,13 @@ public class InventoryManager {
 
     public ArrayList<Product> getRestockProducts(int threshold) throws InventoryException {
         requireAdmin();
+        RestockHeap queue = new RestockHeap(productList.size());
+        for (Product p : productList) {
+            if (p.getQuantity() <= threshold) queue.insert(p);
+        }
         ArrayList<Product> needRestock = new ArrayList<>();
-        for (Product p : priceTree.inOrder()) {
-            if (p.getQuantity() <= threshold) needRestock.add(p);
+        while (!queue.isEmpty()) {
+            needRestock.add(queue.delete());
         }
         return needRestock;
     }
